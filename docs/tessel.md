@@ -40,7 +40,7 @@ Settings are saved in `~/.config/exiled-exchange-2/apt-data/config.json`.
 ### Build from source
 
 ```
-cd renderer && npm install && npm run make-index-files && npm run build
+cd renderer && npm install && npm run build
 cd ../main && npm install && npm run build
 npx electron-builder build --linux AppImage --publish never
 ```

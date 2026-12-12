@@ -23,7 +23,6 @@ jobs:
         run: |
           cd renderer
           npm install
-          npm run make-index-files
           npm run build
 
       - name: Build main and package
