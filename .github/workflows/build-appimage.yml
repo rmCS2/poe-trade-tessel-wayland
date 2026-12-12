@@ -2,7 +2,7 @@ name: Build AppImage
 
 on:
   push:
-    branches: [poe2-tessel]
+    branches: [poe2-tessel, "sync/**"]
     tags: ["poe2-v*"]
   workflow_dispatch:
 

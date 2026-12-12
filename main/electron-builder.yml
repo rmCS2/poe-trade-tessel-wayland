@@ -35,7 +35,7 @@ mac:
   identity: null
   x64ArchFiles: "*"
 appImage:
-  artifactName: "Exiled-Exchange-2-Tessel-0.5.5-0.1.AppImage"
+  artifactName: "Exiled-Exchange-2-Tessel-0.16.5-test.AppImage"
   executableArgs:
     - "--sandbox"
     - "--no-updates"
