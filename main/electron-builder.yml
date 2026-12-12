@@ -6,6 +6,8 @@ publish:
 productName: "Exiled Exchange 2"
 npmRebuild: false
 electronLanguages: ["en-US"]
+toolsets:
+  appimage: 1.0.3
 files:
   - "package.json"
   - from: "dist"
