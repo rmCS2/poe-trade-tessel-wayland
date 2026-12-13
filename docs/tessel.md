@@ -71,11 +71,49 @@ Change `x`, `y`, `width` and `height` to the monitor PoE2 runs on. Merge the
 overlay's app-id is `exiled-exchange-2`. `skipTaskbar` also hides it from
 `wlrctl toplevel list`; EE2 only looks for the game window, so that is fine.
 
+## Keep hotkeys out of the game (optional)
+
+EE2 reads hotkeys from `/dev/input`, so the game gets them too. If a hotkey uses a
+key the game acts on (`D` when you move with WASD), the game reacts as well: the
+character steps and an open stash or merchant tab closes.
+
+Let tessel-wc swallow the chord. EE2 still sees it, because it reads the devices
+directly, but the game does not. Inside `<keyboard>` in
+`~/.config/tessel-wc/rc.xml`, add one `<keybind>` per hotkey that contains a key
+the game uses:
+
+```xml
+<keyboard>
+  <default />
+  <keybind key="C-d">
+    <action name="Execute" command="true"/>
+  </keybind>
+  <keybind key="C-A-d">
+    <action name="Execute" command="true"/>
+  </keybind>
+</keyboard>
+```
+
+Then run `tessel-wc --reconfigure`. Key names: `S` = Shift, `C` = Ctrl, `A` = Alt,
+`W` = Super, then the key in lowercase, so `Ctrl + D` is `C-d` and
+`Ctrl + Alt + D` is `C-A-d`. Keep `<default />` in the block, or labwc drops all
+of its default keybinds. The bound chord must match the hotkey in the EE2
+settings.
+
+- **Keybinds are global.** `C-d` stops working in every other app too (terminal
+  end-of-file, browser bookmark). To avoid that, give the hotkey in EE2 a chord
+  you do not use elsewhere, such as `Ctrl + Alt + G`, and bind that one instead.
+- **Check it without the game:** run `wev`, focus its window and press the chord.
+  It should show Control being pressed but no `d`.
+- The modifier keys themselves (Ctrl, Alt) still reach the game. Only the final
+  key of the chord is swallowed.
+
 ## Known limitations
 
 - **Hotkeys are not blocked.** They are read passively, so the game also receives
   them. Pick hotkeys that are not bound in PoE2 (with WASD movement, the default
-  Ctrl+D moves the character).
+  Ctrl+D moves the character), or have tessel-wc swallow them, see
+  [Keep hotkeys out of the game](#keep-hotkeys-out-of-the-game-optional).
 - **Popup position.** The price check docks beside the inventory (right) or stash
   (left) panel, chosen by which half of the screen the cursor is in. Tessel gives
   no way to read the cursor, so EE2 assumes the inventory side
