@@ -1,0 +1,75 @@
+name: "PoE2: release"
+
+# Builds poe2-tessel and publishes it as a release. Run it by hand after you have
+# tested the update and merged the pull request.
+# The tag and the file name are poe2-v<game version>-<release>, e.g. poe2-v1.0-0.3.
+
+on:
+  workflow_dispatch:
+    inputs:
+      game_version:
+        description: "PoE2 game version, e.g. 1.0 (empty = from the upstream version)"
+        required: false
+        default: ""
+      release:
+        description: "Our release number, e.g. 0.3 (empty = last release + 0.1)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-22.04   # older glibc, so the AppImage runs on more distros
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: poe2-tessel
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Work out the release name
+        env:
+          IN_GV: ${{ inputs.game_version }}
+          IN_REL: ${{ inputs.release }}
+        run: |
+          git fetch -q --tags origin
+          git show origin/main:scripts/release-version.sh > /tmp/release-version.sh
+          bash /tmp/release-version.sh "$IN_GV" "$IN_REL" | tee /tmp/version.env
+          cat /tmp/version.env >> "$GITHUB_ENV"
+
+      - name: Set the AppImage name
+        run: |
+          sed -i "s|artifactName: \"[^\"]*\"|artifactName: \"Exiled-Exchange-2-Tessel-${GAME_VERSION}-${RELEASE}.AppImage\"|" main/electron-builder.yml
+          grep -n artifactName main/electron-builder.yml
+
+      - name: Build renderer
+        run: |
+          cd renderer
+          npm install
+          npm run build
+
+      - name: Build main and package
+        working-directory: main
+        run: |
+          npm install
+          npm run build
+          npx electron-builder build --linux --publish never
+
+      - name: Publish the release
+        run: |
+          cat > /tmp/notes.md <<NOTES
+          Exiled Exchange 2 for Path of Exile 2 $GAME_VERSION on Tessel (native Wayland).
+          Based on Kvan7/Exiled-Exchange-2 v$UPSTREAM.
+
+          If you move with WASD, see "Keep hotkeys out of the game" in docs/tessel.md.
+          NOTES
+          gh release create "$TAG" main/dist/*.AppImage \
+            --target "$(git rev-parse HEAD)" \
+            --title "$TAG" --notes-file /tmp/notes.md

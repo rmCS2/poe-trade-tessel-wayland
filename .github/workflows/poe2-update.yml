@@ -1,0 +1,154 @@
+name: "PoE2: check for Kvan7 update"
+
+# Runs on a schedule and by hand. When Kvan7 publishes a new release tag it merges
+# it into a sync/ branch, opens a pull request into poe2-tessel and builds a test
+# AppImage. It never pushes to poe2-tessel and never makes a release.
+# Scheduled workflows only run from the default branch, so this file lives on main.
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Upstream tag to merge (empty = newest release tag)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: poe2-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-22.04
+    outputs:
+      needed: ${{ steps.find.outputs.needed }}
+      tag: ${{ steps.find.outputs.tag }}
+      rc: ${{ steps.merge.outputs.rc }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Find the upstream release
+        id: find
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          git remote add kvan7 https://github.com/Kvan7/Exiled-Exchange-2.git
+          git fetch -q kvan7 --tags
+          TAG="$INPUT_TAG"
+          if [ -z "$TAG" ]; then
+            TAG=$(git tag -l 'v[0-9]*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -1)
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Newest upstream release: $TAG"
+          if git merge-base --is-ancestor "$TAG" origin/poe2-tessel; then
+            echo "poe2-tessel already contains $TAG."
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+          elif git ls-remote --exit-code --heads origin "sync/poe2-$TAG" >/dev/null; then
+            echo "sync/poe2-$TAG already exists (pull request waiting)."
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "needed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Merge into a sync branch
+        id: merge
+        if: steps.find.outputs.needed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          set +e
+          bash scripts/update-poe2.sh "${{ steps.find.outputs.tag }}" 2>&1 | tee /tmp/update.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          git diff --name-only --diff-filter=U > /tmp/conflicts.txt || true
+
+      - name: Open a pull request
+        if: steps.merge.outputs.rc == '0'
+        run: |
+          TAG="${{ steps.find.outputs.tag }}"
+          git push origin "sync/poe2-$TAG"
+          cat > /tmp/pr.md <<BODY
+          Merges Kvan7/Exiled-Exchange-2 **$TAG** into poe2-tessel.
+
+          The merge was done by \`scripts/update-poe2.sh\`: the Tessel changes were kept,
+          upstream's force-X11 AppRun patch was dropped, and \`tsc\` passed.
+
+          **Before merging:** download the test AppImage from the workflow run (linked in the
+          next comment) and try hotkeys, the overlay and click-through on Tessel.
+          After merging, run the "PoE2: release" workflow.
+          BODY
+          gh pr create --base poe2-tessel --head "sync/poe2-$TAG" \
+            --title "Merge Kvan7 $TAG" --body-file /tmp/pr.md \
+            || gh issue create --title "PoE2: branch sync/poe2-$TAG is ready" \
+                 --body "Pull request creation is disabled. Compare: ${{ github.server_url }}/${{ github.repository }}/compare/poe2-tessel...sync/poe2-$TAG"
+
+      - name: Report a failed merge
+        if: steps.merge.outputs.rc != '' && steps.merge.outputs.rc != '0'
+        run: |
+          TAG="${{ steps.find.outputs.tag }}"
+          TITLE="PoE2 update $TAG needs a manual merge"
+          if [ -z "$(gh issue list --state open --search "$TITLE in:title" --json number --jq '.[0].number')" ]; then
+            {
+              echo "The automatic merge of Kvan7 **$TAG** stopped (exit code ${{ steps.merge.outputs.rc }}: 2 = conflicts, 3 = typecheck failed)."
+              echo; echo "Conflicted files:"; sed 's/^/- /' /tmp/conflicts.txt
+              echo; echo "Run \`scripts/update-poe2.sh $TAG\` on your PC to resolve it. End of the log:"
+              echo '```'; tail -40 /tmp/update.log; echo '```'
+            } > /tmp/issue.md
+            gh issue create --title "$TITLE" --body-file /tmp/issue.md
+          fi
+
+  build:
+    needs: update
+    if: needs.update.outputs.rc == '0'
+    runs-on: ubuntu-22.04   # older glibc, so the AppImage runs on more distros
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: sync/poe2-${{ needs.update.outputs.tag }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build renderer
+        run: |
+          cd renderer
+          npm install
+          npm run build
+
+      - name: Build main and package
+        working-directory: main
+        run: |
+          npm install
+          npm run build
+          npx electron-builder build --linux --publish never
+
+      - name: Save the test AppImage
+        uses: actions/upload-artifact@v4
+        with:
+          name: ExiledExchange2-AppImage-${{ needs.update.outputs.tag }}
+          path: main/dist/*.AppImage
+
+      - name: Link the build in the pull request
+        run: |
+          gh pr comment "sync/poe2-${{ needs.update.outputs.tag }}" \
+            --body "Test AppImage built: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }} (Artifacts, at the bottom of the page)." \
+            || true
