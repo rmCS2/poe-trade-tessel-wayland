@@ -7,7 +7,8 @@ name: "PoE2: check for Kvan7 update"
 
 on:
   schedule:
-    - cron: "17 */6 * * *"
+    # About every 3 days (days 1, 4, 7, ... of the month), 04:17 UTC
+    - cron: "17 4 */3 * *"
   workflow_dispatch:
     inputs:
       tag:
@@ -78,8 +79,9 @@ jobs:
           echo "rc=$rc" >> "$GITHUB_OUTPUT"
           git diff --name-only --diff-filter=U > /tmp/conflicts.txt || true
 
+      # Note: in expressions an empty string equals '0', so every check also looks at "needed".
       - name: Open a pull request
-        if: steps.merge.outputs.rc == '0'
+        if: steps.find.outputs.needed == 'true' && steps.merge.outputs.rc == '0'
         run: |
           TAG="${{ steps.find.outputs.tag }}"
           git push origin "sync/poe2-$TAG"
@@ -99,7 +101,7 @@ jobs:
                  --body "Pull request creation is disabled. Compare: ${{ github.server_url }}/${{ github.repository }}/compare/poe2-tessel...sync/poe2-$TAG"
 
       - name: Report a failed merge
-        if: steps.merge.outputs.rc != '' && steps.merge.outputs.rc != '0'
+        if: steps.find.outputs.needed == 'true' && steps.merge.outputs.rc != '0'
         run: |
           TAG="${{ steps.find.outputs.tag }}"
           TITLE="PoE2 update $TAG needs a manual merge"
@@ -115,7 +117,7 @@ jobs:
 
   build:
     needs: update
-    if: needs.update.outputs.rc == '0'
+    if: needs.update.outputs.needed == 'true' && needs.update.outputs.rc == '0'
     runs-on: ubuntu-22.04   # older glibc, so the AppImage runs on more distros
     env:
       GH_TOKEN: ${{ github.token }}
