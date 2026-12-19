@@ -136,7 +136,7 @@ import { useI18nNs } from "@/web/i18n";
 import UiPopover from "@/web/ui/Popover.vue";
 import UiErrorBox from "@/web/ui/UiErrorBox.vue";
 import { createTradeRequest } from "./pathofexile-trade";
-import { getTradeSiteUrl } from "./common";
+import { getTradeEndpoint } from "./common";
 import { AppConfig } from "@/web/Config";
 import { PriceCheckWidget } from "@/web/overlay/interfaces";
 import { ItemFilters, StatFilter } from "../filters/interfaces";
@@ -198,8 +198,8 @@ export default defineComponent({
 
     function makeTradeLink() {
       return searchResult.value
-        ? `${getTradeSiteUrl()}/search/poe2/${props.filters.trade.league}/${searchResult.value.id}`
-        : `${getTradeSiteUrl()}/search/poe2/${props.filters.trade.league}?q=${JSON.stringify(createTradeRequest(props.filters, props.stats, props.item))}`;
+        ? `https://${getTradeEndpoint()}/trade2/search/poe2/${props.filters.trade.league}/${searchResult.value.id}`
+        : `https://${getTradeEndpoint()}/trade2/search/poe2/${props.filters.trade.league}?q=${JSON.stringify(createTradeRequest(props.filters, props.stats, props.item))}`;
     }
 
     // Shift Key Detection

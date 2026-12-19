@@ -117,20 +117,6 @@ export function poeWebApi() {
   }
 }
 
-/**
- * Base URL of the PoE2 trade website, the pages we open in the browser.
- * Since 1.0 the international site is pathofexile2.com/trade (live search only works
- * there). The trade API still lives on poeWebApi() under /api/trade2. Other realms
- * keep their own host with /trade2 until they publish a new address.
- */
-export function poeTradeSiteUrl() {
-  const host = poeWebApi();
-  if (host === "www.pathofexile.com") {
-    return "https://pathofexile2.com/trade";
-  }
-  return `https://${host}/trade2`;
-}
-
 export enum TipsFrequency {
   Always = 1,
   MoreOften = 2,
