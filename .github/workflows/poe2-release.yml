@@ -15,6 +15,10 @@ on:
         description: "Our release number, e.g. 0.3 (empty = last release + 0.1)"
         required: false
         default: ""
+      notes:
+        description: "Extra line for the release notes, e.g. what changed (optional)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -63,6 +67,8 @@ jobs:
           npx electron-builder build --linux --publish never
 
       - name: Publish the release
+        env:
+          IN_NOTES: ${{ inputs.notes }}
         run: |
           cat > /tmp/notes.md <<NOTES
           Exiled Exchange 2 for Path of Exile 2 $GAME_VERSION on Tessel (native Wayland).
@@ -70,6 +76,9 @@ jobs:
 
           If you move with WASD, see "Keep hotkeys out of the game" in docs/tessel.md.
           NOTES
+          if [ -n "$IN_NOTES" ]; then
+            printf '\n**This release:** %s\n' "$IN_NOTES" >> /tmp/notes.md
+          fi
           gh release create "$TAG" main/dist/*.AppImage \
             --target "$(git rev-parse HEAD)" \
             --title "$TAG" --notes-file /tmp/notes.md
