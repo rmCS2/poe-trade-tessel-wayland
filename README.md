@@ -6,7 +6,7 @@ This branch (`poe2-tessel`) follows the stable `master` releases of Exiled Excha
 
 ## Getting started
 
-1. Download the AppImage from the [latest `poe2-v` release](https://github.com/rmCS2/poe-trade-tessel-wayland/releases) (current: `poe2-v1.0-0.3`).
+1. Download the AppImage from the [latest `poe2-v` release](https://github.com/rmCS2/poe-trade-tessel-wayland/releases) (current: `poe2-v1.0-0.5`).
 2. Install the requirements and add the window rule to your Tessel config.
 3. Start Path of Exile 2 from Steam.
 
