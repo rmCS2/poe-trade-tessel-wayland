@@ -135,7 +135,12 @@ main() {
   echo "$BRANCH now contains $TARGET."
 
   release_step
-  echo; echo "Done. Optional cleanup: git push $ORIGIN --delete $SYNC; git branch -D $SYNC backup/poe2-before-$TARGET"
+  echo
+  if ask "Done. Delete the merged branch $SYNC and its backup (here and on GitHub)?"; then
+    git push "$ORIGIN" --delete "$SYNC" >/dev/null 2>&1 || true
+    git branch -D "$SYNC" "backup/poe2-before-$TARGET" >/dev/null 2>&1 || true
+    echo "Cleaned up."
+  fi
 }
 
 main "$@"
