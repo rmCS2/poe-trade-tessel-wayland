@@ -388,6 +388,7 @@
     "show_overlay_ready": "Show a notification when the Overlay detects a PoE window",
     "debug_hotkeys": "Record all key presses",
     "preferred_trade_site": "Preferred trade site",
+    "use_new_trade_site": "Open trades on the new site (pathofexile2.com)",
     "enable_alphas": "Enable experimental features",
     "alpha_library": "Item Data Collection",
     "help": "Help",

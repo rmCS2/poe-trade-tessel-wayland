@@ -22,6 +22,9 @@
         <option value="www">www.pathofexile.com</option>
       </select>
     </div>
+    <ui-checkbox class="mb-4" v-model="useNewTradeSite">{{
+      t(":use_new_trade_site")
+    }}</ui-checkbox>
     <div class="mb-4" v-if="language === 'cmn-Hant'">
       <div class="mb-1 flex-1">{{ t("realm") }}</div>
       <div class="flex gap-x-4">
@@ -235,6 +238,7 @@ export default defineComponent({
       }),
 
       realm: configModelValue(() => props.config, "realm"),
+      useNewTradeSite: configModelValue(() => props.config, "useNewTradeSite"),
       restoreClipboard: configModelValue(
         () => props.config,
         "restoreClipboard",

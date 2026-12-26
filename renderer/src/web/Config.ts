@@ -117,6 +117,21 @@ export function poeWebApi() {
   }
 }
 
+/**
+ * Base URL of the PoE2 trade website, the pages we open in the browser.
+ * By default this is the old site (pathofexile.com/trade2). With the "new trade
+ * site" setting on, the international site opens pathofexile2.com/trade instead.
+ * The trade API is not affected: it stays on poeWebApi() under /api/trade2.
+ * Other realms keep their own host with /trade2.
+ */
+export function poeTradeSiteUrl() {
+  const host = poeWebApi();
+  if (AppConfig().useNewTradeSite && host === "www.pathofexile.com") {
+    return "https://pathofexile2.com/trade";
+  }
+  return `https://${host}/trade2`;
+}
+
 export enum TipsFrequency {
   Always = 1,
   MoreOften = 2,
@@ -148,6 +163,8 @@ export interface Config {
   language:
     "en" | "ru" | "cmn-Hant" | "ko" | "ja" | "de" | "es" | "pt" | "fr" | "th";
   preferredTradeSite: "default" | "www";
+  /** Open trades on pathofexile2.com/trade instead of pathofexile.com/trade2. */
+  useNewTradeSite?: boolean;
   realm: "pc-ggg" | "pc-garena";
   widgets: widget.Widget[];
   fontSize: number;
@@ -208,6 +225,7 @@ export const defaultConfig = (): Config => ({
   stashScroll: true,
   language: "en",
   preferredTradeSite: "default",
+  useNewTradeSite: false,
   realm: "pc-ggg",
   fontSize: 16,
   widgets: widgetRegistry.widgets.reduce<widget.Widget[]>(

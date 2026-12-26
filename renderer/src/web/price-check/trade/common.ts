@@ -4,7 +4,10 @@ import { AppConfig } from "@/web/Config";
 import type { PriceCheckWidget } from "@/web/overlay/interfaces";
 import { RateLimiter } from "./RateLimiter";
 import { ParsedItem, ItemCategory } from "@/parser";
-export { poeWebApi as getTradeEndpoint } from "@/web/Config";
+export {
+  poeWebApi as getTradeEndpoint,
+  poeTradeSiteUrl as getTradeSiteUrl,
+} from "@/web/Config";
 
 export interface Account {
   name: string;
